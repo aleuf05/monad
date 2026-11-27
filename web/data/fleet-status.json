@@ -1,8 +1,8 @@
 {
   "schema_version": "monad.fleetStatus.v1",
-  "status": "amber",
-  "summary": "qdrant unreachable",
-  "checked_at": "2026-11-27T12:54:43.593158Z",
+  "status": "green",
+  "summary": "All systems nominal.",
+  "checked_at": "2026-11-27T12:59:44.010134Z",
   "hostname": "granite",
-  "git_commit": "1bfea49b56c4e4e6532d7b754a752e90bb4d25f4"
+  "git_commit": "f3d777cd294729a9edfd8c0365679cfdd0c33ed8"
 }
