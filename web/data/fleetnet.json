@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-27T12:34:59Z",
+  "generated": "2026-11-27T12:40:29Z",
   "units": {
     "installed": 26,
     "active": 21,
@@ -14,8 +14,8 @@
     "total": 6
   },
   "tree": {
-    "uncommitted": 5,
-    "head": "6542408aa"
+    "uncommitted": 4,
+    "head": "923214166"
   },
   "captain": "running",
   "captain_detail": {
@@ -94,10 +94,10 @@
       }
     ],
     "resources": {
-      "disk_used_percent": 25,
-      "disk_available": "158.3G",
-      "memory_available_percent": 82.1,
-      "load_1m": 2.8
+      "disk_used_percent": 23,
+      "disk_available": "163.4G",
+      "memory_available_percent": 76.0,
+      "load_1m": 1.08
     }
   },
   "sound": false,
@@ -120,7 +120,7 @@
     },
     {
       "priority": 3,
-      "text": "5 files uncommitted."
+      "text": "4 files uncommitted."
     },
     {
       "priority": 1,

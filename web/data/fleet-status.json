@@ -2,7 +2,7 @@
   "schema_version": "monad.fleetStatus.v1",
   "status": "green",
   "summary": "All systems nominal.",
-  "checked_at": "2026-11-27T12:33:31.642017Z",
+  "checked_at": "2026-11-27T12:38:31.642074Z",
   "hostname": "granite",
-  "git_commit": "6542408aacf685dde59114e59e1ce7dc93f8b188"
+  "git_commit": "923214166f5b3aeaef650798e5752b87c8de2545"
 }
