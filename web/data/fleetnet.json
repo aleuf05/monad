@@ -1,21 +1,30 @@
 {
-  "generated": "2026-11-27T13:06:39Z",
+  "generated": "2026-11-27T13:11:04Z",
   "units": {
     "installed": 26,
-    "active": 21,
-    "down": [],
+    "active": 19,
+    "down": [
+      {
+        "unit": "fleetcore-serve",
+        "state": "inactive"
+      },
+      {
+        "unit": "world-intake",
+        "state": "inactive"
+      }
+    ],
     "expected_down": 4,
     "oneshot": 2
   },
-  "ports": 20,
+  "ports": 18,
   "suites": {
     "passed": 5,
     "failed": 1,
     "total": 6
   },
   "tree": {
-    "uncommitted": 2,
-    "head": "b4928ba0c"
+    "uncommitted": 4,
+    "head": "7c8ebbee0"
   },
   "captain": "running",
   "captain_detail": {
@@ -37,6 +46,27 @@
     "status": "action-required",
     "alerts": [
       {
+        "id": "endpoint:fleetcore",
+        "severity": "critical",
+        "title": "fleetcore endpoint failed",
+        "evidence": "HTTP unreachable; expected [200]",
+        "action": "Inspect fleetcore-serve.service and canonical snapshot availability."
+      },
+      {
+        "id": "unit:fleetcore-serve",
+        "severity": "critical",
+        "title": "fleetcore-serve is inactive",
+        "evidence": "Monad unit is installed but not active",
+        "action": "Inspect journalctl -u fleetcore-serve.service, then recover the unit."
+      },
+      {
+        "id": "unit:world-intake",
+        "severity": "critical",
+        "title": "world-intake is inactive",
+        "evidence": "Monad unit is installed but not active",
+        "action": "Inspect journalctl -u world-intake.service, then recover the unit."
+      },
+      {
         "id": "tests:monitored",
         "severity": "warning",
         "title": "1 monitored suites failing",
@@ -44,8 +74,8 @@
         "action": "Run the failing monitored suite and repair the regression."
       }
     ],
-    "alert_count": 1,
-    "next_action": "Run the failing monitored suite and repair the regression.",
+    "alert_count": 4,
+    "next_action": "Inspect fleetcore-serve.service and canonical snapshot availability.",
     "probes": [
       {
         "name": "root-console",
@@ -77,8 +107,8 @@
       {
         "name": "fleetcore",
         "url": "http://127.0.0.1:4771/snapshot",
-        "code": 200,
-        "ok": true,
+        "code": 0,
+        "ok": false,
         "accepted": [
           200
         ]
@@ -96,23 +126,31 @@
     "resources": {
       "disk_used_percent": 23,
       "disk_available": "163.3G",
-      "memory_available_percent": 82.0,
-      "load_1m": 0.38
+      "memory_available_percent": 85.7,
+      "load_1m": 0.56
     }
   },
   "sound": false,
   "lines": [
     {
-      "priority": 7,
-      "text": "Operator alert. 1 monitored suites failing. Run the failing monitored suite and repair the regression."
+      "priority": 9,
+      "text": "Operator alert. fleetcore endpoint failed. Inspect fleetcore-serve.service and canonical snapshot availability."
     },
     {
-      "priority": 3,
-      "text": "FleetNet. All 21 units active. 4 parked by design."
+      "priority": 9,
+      "text": "Operator alert. fleetcore-serve is inactive. Inspect journalctl -u fleetcore-serve.service, then recover the unit."
+    },
+    {
+      "priority": 9,
+      "text": "Operator alert. world-intake is inactive. Inspect journalctl -u world-intake.service, then recover the unit."
+    },
+    {
+      "priority": 8,
+      "text": "FleetNet alert. 2 units down. fleetcore serve, world intake."
     },
     {
       "priority": 2,
-      "text": "21 of 26 units running on 20 ports."
+      "text": "19 of 26 units running on 18 ports."
     },
     {
       "priority": 8,
@@ -120,7 +158,7 @@
     },
     {
       "priority": 3,
-      "text": "2 files uncommitted."
+      "text": "4 files uncommitted."
     },
     {
       "priority": 1,
