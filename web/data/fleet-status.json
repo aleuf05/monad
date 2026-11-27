@@ -1,8 +1,8 @@
 {
   "schema_version": "monad.fleetStatus.v1",
-  "status": "green",
-  "summary": "All systems nominal.",
-  "checked_at": "2026-11-27T12:43:31.642105Z",
+  "status": "amber",
+  "summary": "living-fleet restarted",
+  "checked_at": "2026-11-27T12:48:31.642123Z",
   "hostname": "granite",
-  "git_commit": "3813a43d0affc3cf5ba282f2a9f7d729113e4349"
+  "git_commit": "2be595099add045a915a5f8aec2fa5b92fe183b7"
 }

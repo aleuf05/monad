@@ -376,9 +376,14 @@ def build_memory_service(memory_db_path, captains):
     wrapped by the caller in a broad except -- any failure (missing module,
     unwritable path, corrupt db) must leave the runtime working exactly as
     it did before this system existed, same fail-open shape as the provider
-    fallback above. MONAD_MEMORY_DISABLED=1 is an explicit ops kill switch.
+    fallback above. MONAD_MEMORY_ENABLED=1 is an explicit opt-in for bounded
+    experiments.
     """
-    if os.getenv("MONAD_MEMORY_DISABLED") == "1":
+    # The memory corpus is an optional research subsystem. It can grow
+    # substantially and must not be allowed to become an implicit hot-path
+    # dependency of the live fleet runtime. Enable it explicitly for bounded
+    # experiments only.
+    if os.getenv("MONAD_MEMORY_ENABLED") != "1":
         return None
     from memory.service import MemoryService  # local import: optional subsystem, not a hard dependency
 
