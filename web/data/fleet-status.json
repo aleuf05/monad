@@ -1,8 +1,8 @@
 {
   "schema_version": "monad.fleetStatus.v1",
   "status": "amber",
-  "summary": "living-fleet restarted",
-  "checked_at": "2026-11-27T12:48:31.642123Z",
+  "summary": "qdrant unreachable",
+  "checked_at": "2026-11-27T12:54:43.593158Z",
   "hostname": "granite",
-  "git_commit": "2be595099add045a915a5f8aec2fa5b92fe183b7"
+  "git_commit": "1bfea49b56c4e4e6532d7b754a752e90bb4d25f4"
 }
