@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id),controls=["a","b","c"],TAU=Math.PI*2;
 const regions=["radial","bilateral","segmented","colonial","annular","arborescent"],colors=["#55ded1","#8cb9ff","#efae4b","#b59cff","#ef7184","#8dd878"];
 const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)),fract=n=>n-Math.floor(n);
-let learnedAtlas=null,activeSpace=null;
+let learnedAtlas=null,activeSpace=null,atlasState="loading";
 function nav(){return controls.map(id=>+$(id).value/1000)}
 function navigate(){
  let coordinate=nav(),strategy=$("strategy").value;
@@ -28,11 +28,43 @@ function graph(v,phenotype=null){
 const project=(n,w,h)=>[w/2+n.x,h/2+n.y];
 function renderGraph(canvas,g,flesh){let x=canvas.getContext("2d"),w=canvas.width,h=canvas.height,bg=x.createRadialGradient(w/2,h/2,10,w/2,h/2,w*.65),color=colors[g.type];bg.addColorStop(0,flesh?"#183b3e":"#0b2024");bg.addColorStop(1,"#020609");x.fillStyle=bg;x.fillRect(0,0,w,h);if(flesh)for(let e of g.edges.filter(e=>e.membrane)){let a=project(g.nodes[e.a],w,h),b=project(g.nodes[e.b],w,h);x.strokeStyle=color+"35";x.lineWidth=35;x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke()}for(let e of g.edges){let a=project(g.nodes[e.a],w,h),b=project(g.nodes[e.b],w,h);x.strokeStyle=flesh?color:(e.level?"#719f9b":"#55ded1");x.lineWidth=flesh?Math.max(5,24-e.level*3):Math.max(2,7-e.level);x.lineCap="round";x.shadowBlur=flesh?12:0;x.shadowColor=color;x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke()}x.shadowBlur=0;for(let n of g.nodes){let p=project(n,w,h),rad=flesh?n.radius*1.25:Math.max(4,n.radius*.45);x.fillStyle=n.role==="organ"?"#efae4b":n.role==="core"?(flesh?"#235f5d":"#102c2d"):color;x.strokeStyle=flesh?"#9ce0d3":"#efae4b";x.lineWidth=2;x.beginPath();x.arc(...p,rad,0,TAU);x.fill();x.stroke();if(flesh&&n.role==="organ"){x.fillStyle="#071014";x.beginPath();x.arc(p[0]+2,p[1],rad*.45,0,TAU);x.fill()}}}
 function renderFoundry(){if(!activeSpace)return;let e=activeSpace.evidence;$("spaceHypothesis").textContent=activeSpace.hypothesis;$("spaceOperations").textContent=activeSpace.operations.join(" → ");$("spaceSpecimens").textContent=e.specimens;$("spaceTopologies").textContent=`${e.topologies}/6`;$("spaceTransitions").textContent=`${Math.round(e.transitionDensity*100)}%`;$("spaceValidity").textContent=e.validity}
-function render(){let selection=navigate(),v=selection.v,g=graph(v,selection.phenotype);g.navigationCoordinate=selection.coordinate;g.navigationStrategy=selection.strategy;g.beastscapeId=activeSpace?.id||"authored";if(selection.specimen){g.atlasId=selection.specimen.atlasId;g.id=`${activeSpace.id}-${selection.coordinate.map(n=>Math.round(n*1000)).join("-")}`;g.chartDistance=selection.distance;g.anchors=selection.anchors}controls.forEach((id,i)=>$(id+"Out").textContent=Math.round(selection.coordinate[i]*1000));renderGraph($("skeleton"),g,false);renderGraph($("organism"),g,true);$("region").textContent=regions[g.type];$("transition").textContent=g.r.boundary>.28?`boundary with ${regions[g.r.secondary.i]} · ${Math.round(g.r.boundary*100)}%`:"stable local region";$("coordinate").textContent=selection.coordinate.map(n=>n.toFixed(3)).join(" · ");$("specimen").textContent=`SPECIMEN ${g.id}`;$("reading").textContent=selection.specimen?`${activeSpace.name} · ${g.nodes.length} nodes · ${g.edges.length} relations · 12-sounding continuous decoder`:`${g.nodes.length} nodes · ${g.edges.length} relations · authored projection`;history.replaceState(null,"",`?space=${activeSpace?.id||""}&strategy=${selection.strategy}&a=${Math.round(selection.coordinate[0]*1000)}&b=${Math.round(selection.coordinate[1]*1000)}&c=${Math.round(selection.coordinate[2]*1000)}`);window.currentGraph=g}
+function render(){let selection=navigate(),v=selection.v,g=graph(v,selection.phenotype);g.navigationCoordinate=selection.coordinate;g.navigationStrategy=selection.strategy;g.beastscapeId=activeSpace?.id||"authored";if(selection.specimen){g.atlasId=selection.specimen.atlasId;g.id=`${activeSpace.id}-${selection.coordinate.map(n=>Math.round(n*1000)).join("-")}`;g.chartDistance=selection.distance;g.anchors=selection.anchors}controls.forEach((id,i)=>$(id+"Out").textContent=Math.round(selection.coordinate[i]*1000));renderGraph($("skeleton"),g,false);renderGraph($("organism"),g,true);$("region").textContent=regions[g.type];$("transition").textContent=g.r.boundary>.28?`boundary with ${regions[g.r.secondary.i]} · ${Math.round(g.r.boundary*100)}%`:"stable local region";$("coordinate").textContent=selection.coordinate.map(n=>n.toFixed(3)).join(" · ");$("specimen").textContent=`SPECIMEN ${g.id}`;$("reading").textContent=selection.specimen?`${activeSpace.name} · ${g.nodes.length} nodes · ${g.edges.length} relations · 12-sounding continuous decoder`:`${g.nodes.length} nodes · ${g.edges.length} relations · authored projection`;if(atlasState==="ready")history.replaceState(null,"",`?space=${activeSpace?.id||""}&strategy=${selection.strategy}&a=${Math.round(selection.coordinate[0]*1000)}&b=${Math.round(selection.coordinate[1]*1000)}&c=${Math.round(selection.coordinate[2]*1000)}`);window.currentGraph=g;window.dispatchEvent(new CustomEvent("beastscape:specimen",{detail:g}))}
 function evidence(kind,g=window.currentGraph){let data=JSON.parse(localStorage.getItem("beastscapeEvidence")||"[]");data.push({kind,coordinate:g.navigationCoordinate||g.v,region:regions[g.type],specimen:g.id,beastscape:g.beastscapeId,strategy:g.navigationStrategy,at:new Date().toISOString()});localStorage.setItem("beastscapeEvidence",JSON.stringify(data.slice(-200)))}
 controls.forEach(id=>$(id).addEventListener("input",render));$("strategy").addEventListener("change",render);$("space").addEventListener("change",()=>{activeSpace=learnedAtlas.spaces.find(space=>space.id===$("space").value);renderFoundry();render();evidence("beastscape-selected")});$("drift").onclick=()=>{controls.forEach(id=>$(id).value=clamp(+$(id).value+Math.round((Math.random()-.5)*36),0,1000));render()};$("landmark").onclick=()=>{let g=window.currentGraph,v=[...(g.navigationCoordinate||g.v)],strategy=g.navigationStrategy,space=g.beastscapeId;evidence("landmark",g);let button=document.createElement("button");button.className="mark";button.innerHTML=`${regions[g.type]}<small>${g.id}</small>`;button.onclick=()=>{if(learnedAtlas){$("space").value=space;activeSpace=learnedAtlas.spaces.find(item=>item.id===space)||activeSpace;renderFoundry()}$("strategy").value=strategy;controls.forEach((id,i)=>$(id).value=Math.round(v[i]*1000));render();evidence("revisit")};let box=$("landmarks");if(box.querySelector(".dim"))box.innerHTML="";box.append(button)};
 let q=new URLSearchParams(location.search);controls.forEach(id=>{if(q.has(id))$(id).value=q.get(id)});if(q.has("strategy"))$("strategy").value=q.get("strategy");render();
-fetch("umap-atlas.v1.json?v=3").then(response=>{if(!response.ok)throw new Error(`HTTP ${response.status}`);return response.json()}).then(atlas=>{if(atlas.schema!=="monad.beastscapeFoundry.v0.1"||!atlas.spaces?.[0]?.specimens?.[0]?.descriptor)throw new Error("wrong Foundry schema");learnedAtlas=atlas;$("space").innerHTML=atlas.spaces.map(space=>`<option value="${space.id}">${space.name}</option>`).join("");let requested=q.get("space");activeSpace=atlas.spaces.find(space=>space.id===requested)||atlas.spaces.find(space=>space.id===atlas.defaultSpace)||atlas.spaces[0];$("space").value=activeSpace.id;renderFoundry();$("mapStatus").textContent=`Independent ${atlas.method} chart ready · 12-anchor local decoder`;$("strategy").value=q.get("strategy")||"umap";render()}).catch(error=>{$("mapStatus").textContent=`Foundry unavailable · authored navigation retained (${error.message})`;$("strategy").value="authored";render()});
+function validAtlas(atlas){
+ const vector=(value,length)=>Array.isArray(value)&&value.length===length&&value.every(Number.isFinite);
+ return atlas?.schema==="monad.beastscapeFoundry.v0.1"&&Array.isArray(atlas.spaces)&&atlas.spaces.length>0&&atlas.spaces.every(space=>
+  typeof space?.id==="string"&&typeof space.name==="string"&&Array.isArray(space.operations)&&space.evidence&&
+  Array.isArray(space.specimens)&&space.specimens.length>=12&&space.specimens.every(specimen=>
+   typeof specimen?.atlasId==="string"&&vector(specimen.chart,3)&&vector(specimen.v,3)&&vector(specimen.descriptor,24)));
+}
+
+async function restoreAtlas(){
+ try{
+  const response=await fetch("umap-atlas.v1.json?v=3");
+  if(!response.ok)throw new Error(`HTTP ${response.status}`);
+  const atlas=await response.json();
+  if(!validAtlas(atlas))throw new Error("invalid atlas");
+  learnedAtlas=atlas;
+  $("space").replaceChildren(...atlas.spaces.map(space=>new Option(space.name,space.id)));
+  activeSpace=atlas.spaces.find(space=>space.id===q.get("space"))||atlas.spaces.find(space=>space.id===atlas.defaultSpace)||atlas.spaces[0];
+  $("space").value=activeSpace.id;
+  $("strategy").value=q.get("strategy")==="authored"?"authored":"umap";
+  atlasState="ready";
+  renderFoundry();
+  $("mapStatus").textContent=`Independent ${atlas.method} chart ready · 12-anchor local decoder`;
+ }catch(error){
+  atlasState="unavailable";
+  $("mapStatus").textContent=`Atlas unavailable · authored preview (${error.message})`;
+  $("strategy").value="authored";
+ }
+ $("space").disabled=atlasState!=="ready";
+ $("strategy").disabled=atlasState!=="ready";
+ render();
+ renderLab();
+}
+
 
 function download(name,blob){let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $("exportSpecimen").onclick=()=>download(`${window.currentGraph.id}.json`,new Blob([JSON.stringify(window.currentGraph,null,2)],{type:"application/json"}));
@@ -48,11 +80,15 @@ $("exportImage").onclick=()=>$("organism").toBlob(blob=>download(`${window.curre
 // data infrastructure. See docs/architecture/beastspec-design-v0.1.md
 // for the fuller design this Phase 1 slice is deliberately smaller than.
 const LAB_SCHEMA="monad.beastscapeLab.v0.1",LAB_KEY="beastscapeLab.v1";
-function loadLab(){try{let data=JSON.parse(localStorage.getItem(LAB_KEY)||"");if(data.schema!==LAB_SCHEMA)throw 0;return data}catch{return{schema:LAB_SCHEMA,experiments:[],active_experiment_id:null}}}
+function loadLab(){try{let data=JSON.parse(localStorage.getItem(LAB_KEY)||"");if(data?.schema!==LAB_SCHEMA||!Array.isArray(data.experiments))throw 0;return data}catch{return{schema:LAB_SCHEMA,experiments:[],active_experiment_id:null}}}
 function saveLab(){localStorage.setItem(LAB_KEY,JSON.stringify(lab))}
 let lab=loadLab();
-function currentExperiment(){return lab.experiments.find(e=>e.id===lab.active_experiment_id)||null}
-function activeBeast(){let exp=currentExperiment();return exp&&exp.active_beast_key?exp.beasts[exp.active_beast_key]:null}
+function currentExperiment(){return lab.experiments.find(e=>e?.id===lab.active_experiment_id&&e.beasts&&typeof e.beasts==="object")||null}
+function activeBeast(){
+ const exp=currentExperiment();
+ const beast=exp?.active_beast_key&&Object.hasOwn(exp.beasts,exp.active_beast_key)?exp.beasts[exp.active_beast_key]:null;
+ return beast&&typeof beast==="object"&&!Array.isArray(beast)?beast:null;
+}
 function createExperiment(name){
  let exp={id:`exp_${Date.now().toString(36)}${Math.floor(Math.random()*1e4).toString(36)}`,name:(name||"").trim()||`Experiment ${lab.experiments.length+1}`,status:"draft",created_at:new Date().toISOString(),updated_at:new Date().toISOString(),beasts:{},active_beast_key:null};
  lab.experiments.push(exp);lab.active_experiment_id=exp.id;saveLab();renderLabExperiments();renderLab();return exp;
@@ -72,7 +108,7 @@ function beastKeyFor(selection){return selection.specimen?`${activeSpace.id}:${s
 function inspectInLab(){
  let exp=currentExperiment();if(!exp)return;
  let selection=navigate(),g=window.currentGraph,key=beastKeyFor(selection),beast=exp.beasts[key];
- if(!beast)beast={beast_id:key,identity:{name:"",summary:""},notes:"",ratings:{coherence:3,distinctiveness:3,desire_to_continue:3},provenance:{source:"human"},created_at:new Date().toISOString()};
+ if(!beast||typeof beast!=="object"||Array.isArray(beast))beast={beast_id:key,identity:{name:"",summary:""},notes:"",ratings:{coherence:3,distinctiveness:3,desire_to_continue:3},provenance:{source:"human"},created_at:new Date().toISOString()};
  beast.generated={space:activeSpace?.id||null,space_name:activeSpace?.name||"authored (no Foundry space)",atlasId:selection.specimen?.atlasId||null,region:g.region,strategy:selection.strategy,coordinate:selection.coordinate.map(n=>+n.toFixed(4)),nodes:g.nodes.length,edges:g.edges.length};
  beast.updated_at=new Date().toISOString();
  exp.beasts[key]=beast;exp.active_beast_key=key;exp.updated_at=new Date().toISOString();
@@ -81,7 +117,8 @@ function inspectInLab(){
 function persistActiveBeast(){let exp=currentExperiment();if(!exp||!exp.active_beast_key)return;exp.updated_at=new Date().toISOString();exp.beasts[exp.active_beast_key].updated_at=exp.updated_at;saveLab()}
 function renderLabExperiments(){
  let select=$("labExperimentSelect");
- select.innerHTML=`<option value="">— none —</option>`+lab.experiments.map(e=>`<option value="${e.id}">${e.name} · ${e.status}</option>`).join("");
+ select.replaceChildren(new Option("— none —",""),...lab.experiments.filter(e=>typeof e?.id==="string")
+  .map(e=>new Option(`${e.name} · ${e.status}`,e.id)));
  select.value=lab.active_experiment_id||"";
 }
 function renderLab(){
@@ -90,19 +127,37 @@ function renderLab(){
  $("labBeast").hidden=!beast;
  if(!exp||!beast)return;
  let gen=beast.generated;
- $("labGenerated").innerHTML=`<div><dt>Region</dt><dd>${gen.region}</dd></div><div><dt>Passage</dt><dd>${gen.strategy}</dd></div><div><dt>Foundry space</dt><dd>${gen.space_name}</dd></div><div><dt>Atlas id</dt><dd>${gen.atlasId||"—"}</dd></div><div><dt>Coordinate</dt><dd>${gen.coordinate.join(" · ")}</dd></div><div><dt>Structure</dt><dd>${gen.nodes} nodes · ${gen.edges} relations</dd></div>`;
- $("labName").value=beast.identity.name;$("labNotes").value=beast.notes;
- $("labRateCoherence").value=beast.ratings.coherence;$("labRateCoherenceOut").textContent=beast.ratings.coherence;
- $("labRateDistinct").value=beast.ratings.distinctiveness;$("labRateDistinctOut").textContent=beast.ratings.distinctiveness;
- $("labRateContinue").value=beast.ratings.desire_to_continue;$("labRateContinueOut").textContent=beast.ratings.desire_to_continue;
- let list=$("labNeighbors");
- if(gen.strategy!=="umap"||!gen.atlasId){
-  $("labNeighborNote").textContent="(needs Continuous UMAP Passage)";list.innerHTML="";
- }else{
-  $("labNeighborNote").textContent="";
-  let space=learnedAtlas.spaces.find(s=>s.id===gen.space),specimen=findSpecimen(gen.space,gen.atlasId);
-  let neighbors=neighborsOf(space,specimen,6);
-  list.innerHTML=neighbors.map(n=>`<li><b>${n.specimen.atlasId}</b> · score ${(1-Math.min(1,n.distance)).toFixed(2)} · distance ${n.distance.toFixed(3)}<span>${n.reason}</span></li>`).join("")||"<li>No other specimens in this space.</li>";
+ const rows=[
+  ["Region",gen?.region],["Passage",gen?.strategy],["Foundry space",gen?.space_name],
+  ["Atlas id",gen?.atlasId],["Coordinate",Array.isArray(gen?.coordinate)&&gen.coordinate.length===3&&gen.coordinate.every(Number.isFinite)?gen.coordinate.join(" · "):null],
+  ["Structure",Number.isFinite(gen?.nodes)&&Number.isFinite(gen?.edges)?`${gen.nodes} nodes · ${gen.edges} relations`:null]
+ ];
+ $("labGenerated").replaceChildren(...rows.map(([label,value])=>{
+  const row=document.createElement("div"),term=document.createElement("dt"),desc=document.createElement("dd");
+  term.textContent=label;desc.textContent=typeof value==="string"?value:"—";row.append(term,desc);return row;
+ }));
+ $("labName").value=beast.identity?.name??"";
+ $("labNotes").value=beast.notes??"";
+ for(const [id,key] of [["labRateCoherence","coherence"],["labRateDistinct","distinctiveness"],["labRateContinue","desire_to_continue"]]){
+  $(id).value=beast.ratings?.[key]??3;
+  $(id+"Out").textContent=$(id).value;
+ }
+ const list=$("labNeighbors"),note=$("labNeighborNote");
+ list.replaceChildren();
+ const space=learnedAtlas?.spaces.find(s=>s.id===gen?.space);
+ const specimen=findSpecimen(gen?.space,gen?.atlasId);
+ if(gen?.strategy!=="umap"||!gen.atlasId)note.textContent="(no saved atlas reference)";
+ else if(atlasState==="loading")note.textContent="(waiting for atlas)";
+ else if(!specimen)note.textContent="(saved atlas reference unavailable)";
+ else{
+  note.textContent="";
+  list.replaceChildren(...neighborsOf(space,specimen).map(n=>{
+   const item=document.createElement("li"),id=document.createElement("b"),reason=document.createElement("span");
+   id.textContent=n.specimen.atlasId;
+   reason.textContent=n.reason;
+   item.append(id,` · score ${(1-Math.min(1,n.distance)).toFixed(2)} · distance ${n.distance.toFixed(3)}`,reason);
+   return item;
+  }));
  }
  $("labStatus").textContent=`${exp.name} · ${exp.status} · ${Object.keys(exp.beasts).length} beast(s) recorded`;
 }
@@ -110,13 +165,20 @@ $("labToggle").onclick=()=>{let panel=$("lab"),hidden=!panel.hidden;panel.hidden
 $("labNewExperiment").onclick=()=>{createExperiment($("labNewExperimentName").value);$("labNewExperimentName").value=""};
 $("labExperimentSelect").addEventListener("change",()=>{lab.active_experiment_id=$("labExperimentSelect").value||null;saveLab();renderLab()});
 $("labInspect").onclick=inspectInLab;
-$("labName").addEventListener("input",()=>{let b=activeBeast();if(!b)return;b.identity.name=$("labName").value;b.provenance.source="human";persistActiveBeast()});
-$("labNotes").addEventListener("input",()=>{let b=activeBeast();if(!b)return;b.notes=$("labNotes").value;b.provenance.source="human";persistActiveBeast()});
+function updateLabField(group,key,value){
+ const beast=activeBeast();
+ if(!beast)return;
+ if(!beast[group]||typeof beast[group]!=="object"||Array.isArray(beast[group]))beast[group]={};
+ beast[group][key]=value;
+}
+$("labName").addEventListener("input",()=>{let b=activeBeast();if(!b)return;updateLabField("identity","name",$("labName").value);updateLabField("provenance","source","human");persistActiveBeast()});
+$("labNotes").addEventListener("input",()=>{let b=activeBeast();if(!b)return;b.notes=$("labNotes").value;updateLabField("provenance","source","human");persistActiveBeast()});
 for(let[id,key]of[["labRateCoherence","coherence"],["labRateDistinct","distinctiveness"],["labRateContinue","desire_to_continue"]])
- $(id).addEventListener("input",()=>{let b=activeBeast();if(!b)return;b.ratings[key]=+$(id).value;$(id+"Out").textContent=$(id).value;persistActiveBeast()});
+ $(id).addEventListener("input",()=>{let b=activeBeast();if(!b)return;updateLabField("ratings",key,+$(id).value);$(id+"Out").textContent=$(id).value;persistActiveBeast()});
 $("labDiscard").onclick=()=>{let exp=currentExperiment();if(!exp)return;if(!confirm(`Discard experiment "${exp.name}"? This only removes Lab annotations, never the canonical atlas.`))return;lab.experiments=lab.experiments.filter(e=>e.id!==exp.id);lab.active_experiment_id=lab.experiments[0]?.id||null;saveLab();renderLabExperiments();renderLab()};
 $("labPromote").onclick=()=>{let exp=currentExperiment();if(!exp)return;exp.status="promoted";exp.updated_at=new Date().toISOString();saveLab();renderLabExperiments();renderLab();evidence("lab-promote")};
 renderLabExperiments();renderLab();
+restoreAtlas();
 const workbench="/captain-workbench-api";let enhancedUrl="";
 const activityFacts=[];let activityKeys=new Set(),currentJobId="",lastObservedAt=0,lastPollAt=0;
 function addActivity(stage,message,at=new Date().toISOString(),source="browser"){
@@ -133,3 +195,44 @@ async function jsonResponse(response){let text=await response.text();if(!text)th
 async function pollJob(id,specimenId){for(let attempt=0;attempt<90;attempt++){await new Promise(resolve=>setTimeout(resolve,2000));let response=await fetch(`${workbench}/jobs/${id}`),body=await jsonResponse(response);lastPollAt=Date.now();if(!response.ok)throw new Error(body.error||"Could not read Captain job.");let job=body.job;observeJob(job);if(job.status==="cancelled")return;if(job.status==="failed")throw new Error(job.note);if(job.status==="succeeded"){setActivity("Retrieving artifact","Workbench reports an artifact; requesting its bytes.",{stage:"artifact_fetch_started"});let imageResponse=await fetch(`${workbench}/jobs/${id}/image`);if(!imageResponse.ok)throw new Error("Enhanced image could not be retrieved.");let blob=await imageResponse.blob();if(enhancedUrl)URL.revokeObjectURL(enhancedUrl);enhancedUrl=URL.createObjectURL(blob);$("enhancedImage").src=enhancedUrl;$("downloadEnhanced").href=enhancedUrl;$("downloadEnhanced").download=`${specimenId}-captain.jpg`;$("enhanceResult").hidden=false;setActivity("Complete",`Image received by browser · ${Math.round(blob.size/1024)} KB.`,{terminal:true,stage:"artifact_received"});$("cancelRun").hidden=true;evidence("captain-enhancement");return}}throw new Error("No terminal job state was observed before polling ended.")}
 $("cancelRun").onclick=async()=>{if(!currentJobId)return;$("cancelRun").disabled=true;setActivity("Cancellation requested","Sending operator cancellation to the Workbench.",{stage:"cancel_requested"});try{let response=await fetch(`${workbench}/jobs/${currentJobId}/cancel`,{method:"POST"}),body=await jsonResponse(response);lastPollAt=Date.now();if(!response.ok)throw new Error(body.error||"Cancellation failed.");observeJob(body.job)}catch(error){setActivity("Cancel control failed",error.message,{failed:true,stage:"cancel_failure"})}finally{$("cancelRun").disabled=false}};
 $("enhance").onclick=async()=>{let button=$("enhance"),g=window.currentGraph,engine=$("engine").value;button.disabled=true;$("cancelRun").hidden=true;$("activityEngine").textContent=engine==="codex"?"GPT Live Captain":"Gemini";$("enhanceResult").hidden=true;resetActivity();$("activityEngine").textContent=engine==="codex"?"GPT Live Captain":"Gemini";$("activityVisibility").textContent=engine==="codex"?"local orchestration · remote generation":"remote request/response only";setActivity("Preparing request","Browser is encoding the visible structural schematic.",{stage:"schematic_encoding"});try{let schematic=$("skeleton").toDataURL("image/png");setActivity("Submitting request",`Sending the packet to ${engine==="codex"?"GPT Live Captain":"Gemini"}.`,{stage:"request_submitting"});let response=await fetch(`${workbench}/jobs`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({recipe:g,schematic_png:schematic,engine})}),body=await jsonResponse(response);lastPollAt=Date.now();if(!response.ok)throw new Error(body.error||"Captain did not accept the specimen.");observeJob(body.job);$("cancelRun").hidden=false;await pollJob(body.job.id,g.id)}catch(error){setActivity("Failed",error.message,{failed:true,stage:"browser_failure"});}finally{button.disabled=false;$("cancelRun").hidden=true}};
+
+// Legacy Workbench builds do not advertise verified session enforcement.
+async function checkWorkbench(){
+ const button=$("enhance"),status=$("enhanceStatus");
+ button.disabled=true;
+ status.textContent="Checking Workbench…";
+ try{
+  const response=await fetch(`${workbench}/health`,{cache:"no-store",signal:AbortSignal.timeout(5000)});
+  if(!response.ok)throw new Error(`HTTP ${response.status}`);
+  const health=await response.json();
+  const engine=$("engine").value;
+  if(health.service!=="living-captain-workbench"||health.ok!==true)throw new Error("invalid health response");
+  if(health.session_auth!=="enforced"||health.session_active!==true){
+   status.textContent=health.session_auth==="enforced"?"Captain sign-in required":"Workbench access controls unverified";
+   return;
+  }
+  const ready=health.engines?.includes(engine)&&(engine!=="gemini"||health.paid_generation==="armed");
+  status.textContent=ready?"Workbench ready":"Selected engine unavailable";
+  button.disabled=!ready;
+ }catch(error){
+  status.textContent=`Workbench unavailable${error.message.startsWith("HTTP ")?" · "+error.message:""}`;
+ }
+}
+$("engine").onchange=checkWorkbench;
+checkWorkbench();
+
+function setCreatureView(){
+ const mode=$("creatureView").value;
+ $("creatureViewport").hidden=mode!=="creature";
+ $("structureView").hidden=mode!=="structural";
+ $("fallbackView").hidden=mode!=="fallback";
+ $("creatureDescription").hidden=mode!=="creature"&&!$("creatureView").options[0].disabled;
+ $("creatureMotion").disabled=mode!=="creature";
+}
+$("creatureView").addEventListener("change",setCreatureView);
+import("./creature.mjs?v=2").catch(()=>{
+ $("creatureView").options[0].disabled=true;
+ $("creatureView").value="fallback";
+ $("creatureDescription").textContent="3D preview could not load. Showing the 2D interpretation.";
+ setCreatureView();
+});

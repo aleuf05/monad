@@ -12,3 +12,16 @@
 #labNeighbors{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto}#labNeighbors li{border:1px solid var(--line);background:#0a171c;padding:7px 9px;font-size:10px}#labNeighbors b{color:var(--cyan);font-weight:400}#labNeighbors span{display:block;color:var(--dim);margin-top:2px;font-size:9px}
 .labExperimentStatus{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding-top:12px;border-top:1px solid #382c14;flex-wrap:wrap}.labExperimentStatus>span{color:var(--dim);font-size:10px}
 @media(max-width:760px){.labBeastGrid{grid-template-columns:1fr}}
+
+[hidden]{display:none!important}
+.instrument{grid-template-columns:320px minmax(0,1fr)}
+.creatureControls{display:flex;gap:18px;align-items:end;margin:0 0 12px}
+.creatureControls label{margin:0}
+.motionControl{display:flex;align-items:center;gap:7px;min-height:37px}
+.motionControl input{margin:0;width:auto}
+#creatureViewport{height:clamp(310px,56vw,650px);overflow:hidden;border:1px solid var(--line);border-radius:7px;background:radial-gradient(ellipse at 52% 51%,#21434b,#0d1e29 64%,#081219)}
+#creatureCanvas{height:100%;width:100%;border:0;background:transparent;touch-action:none}
+#creatureDescription{margin:7px 0 0}
+.stage .views{display:block;max-width:700px;margin-inline:auto}
+button:disabled{opacity:.55;cursor:default}
+@media(max-width:760px){.instrument{grid-template-columns:minmax(0,1fr)}.stage{grid-row:1}}
