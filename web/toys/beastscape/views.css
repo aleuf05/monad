@@ -25,3 +25,5 @@
 .stage .views{display:block;max-width:700px;margin-inline:auto}
 button:disabled{opacity:.55;cursor:default}
 @media(max-width:760px){.instrument{grid-template-columns:minmax(0,1fr)}.stage{grid-row:1}}
+.creatureControls{flex-wrap:wrap}
+#resetCamera{padding:7px 9px;font-size:10px}

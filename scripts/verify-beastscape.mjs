@@ -44,6 +44,9 @@ try {
   const orbit = await viewport.screenshot();
   await desktop.mouse.wheel(0, -200);
   assert.notDeepEqual(await viewport.screenshot(), orbit, "zoom changes the rendered view");
+  await desktop.locator("#resetCamera").click();
+  await desktop.waitForTimeout(120);
+  assert.deepEqual(await viewport.screenshot(), pose, "reset restores the default camera");
   await desktop.locator("#creatureMotion").check();
   const still = await viewport.screenshot();
   await desktop.waitForTimeout(350);
@@ -57,6 +60,7 @@ try {
   assert.deepEqual(interpret(await graphOf(desktop)), anatomy);
   await desktop.waitForFunction(() => !document.querySelector("#enhanceStatus").textContent.startsWith("Checking"));
   console.log("Workbench:", await desktop.locator("#enhanceStatus").textContent());
+  await desktop.close();
 
   const mobile = await browser.newPage({viewport: {width: 375, height: 850}, isMobile: true, hasTouch: true, reducedMotion: "reduce"});
   watch(mobile);
@@ -128,6 +132,17 @@ try {
   await mobile.reload();
   await ready(mobile);
   assert.match(await mobile.locator("#labNeighborNote").textContent(), /unavailable/);
+
+  await mobile.evaluate(() => { Math.random = () => 0; });
+  await mobile.locator("#randomSpecimen").click();
+  const discovered = await graphOf(mobile);
+  assert.equal(discovered.beastscapeId, "symbiotic-reef");
+  assert.equal(discovered.navigationStrategy, "umap");
+  assert.equal(discovered.anchors.length, 12);
+  const savedCoordinates = new URL(savedURL).searchParams;
+  assert.notDeepEqual(discovered.navigationCoordinate, ["a", "b", "c"].map(key => Number(savedCoordinates.get(key)) / 1000));
+
+  await mobile.close();
 
   const fallback = await browser.newPage();
   watch(fallback);

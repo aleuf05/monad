@@ -61,6 +61,7 @@ async function restoreAtlas(){
  }
  $("space").disabled=atlasState!=="ready";
  $("strategy").disabled=atlasState!=="ready";
+ $("randomSpecimen").disabled=atlasState!=="ready";
  render();
  renderLab();
 }
@@ -228,11 +229,20 @@ function setCreatureView(){
  $("fallbackView").hidden=mode!=="fallback";
  $("creatureDescription").hidden=mode!=="creature"&&!$("creatureView").options[0].disabled;
  $("creatureMotion").disabled=mode!=="creature";
+ $("resetCamera").hidden=mode!=="creature";
 }
 $("creatureView").addEventListener("change",setCreatureView);
-import("./creature.mjs?v=2").catch(()=>{
+import("./creature.mjs?v=5").catch(()=>{
  $("creatureView").options[0].disabled=true;
  $("creatureView").value="fallback";
  $("creatureDescription").textContent="3D preview could not load. Showing the 2D interpretation.";
  setCreatureView();
 });
+
+$("randomSpecimen").onclick=()=>{
+ if(!activeSpace)return;
+ const sounding=activeSpace.specimens[Math.floor(Math.random()*activeSpace.specimens.length)];
+ $("strategy").value="umap";
+ controls.forEach((id,i)=>$(id).value=Math.round(sounding.chart[i]*1000));
+ render();
+};

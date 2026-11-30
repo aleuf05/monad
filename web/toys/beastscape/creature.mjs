@@ -1,7 +1,8 @@
 import * as THREE from "./vendor/three.module.min.js";
 import {OrbitControls} from "./vendor/OrbitControls.js";
 import {mergeGeometries} from "./vendor/BufferGeometryUtils.js";
-import {interpret} from "./anatomy.mjs";
+import {interpret} from "./anatomy.mjs?v=3";
+import {swept, finSheet, bindMotion} from "./tissue.mjs?v=4";
 
 const canvas = document.querySelector("#creatureCanvas");
 const viewport = document.querySelector("#creatureViewport");
@@ -11,159 +12,198 @@ const view = document.querySelector("#creatureView");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 motion.checked = !reduceMotion.matches;
 
-const palettes = [
-  [0xc9694e, 0xf6cd91, 0x58f9da], [0x729492, 0xc7f0d3, 0xffcb79],
-  [0x996848, 0xf8c983, 0x97dafe], [0x8c729d, 0xe1b5cf, 0x81ffdf],
-  [0x597691, 0xb1d8e6, 0xffcf96], [0x6c8567, 0xdcdd9f, 0xffac61]
-];
 let renderer, controls, scene, camera, creature, activeGraph;
-let frame = 0, rebuild = 0, visible = false, pulseMaterial;
-const sphere = new THREE.SphereGeometry(1, 16, 12);
-const largeSphere = new THREE.SphereGeometry(1, 28, 20);
+let frame = 0, rebuild = 0, lastBuild = 0, visible = false, reveal;
 const up = new THREE.Vector3(0, 1, 0);
+const large = new THREE.SphereGeometry(1, 28, 18);
+const small = new THREE.SphereGeometry(1, 12, 8);
+const facet = new THREE.IcosahedronGeometry(1, 0);
+const color = value => new THREE.Color(value);
 
-function makeTissue(connection, parts, steps) {
-  const start = new THREE.Vector3(...parts[connection.a].position);
-  const end = new THREE.Vector3(...parts[connection.b].position);
-  const span = start.distanceTo(end);
-  const axis = end.clone().sub(start).normalize();
-  if (span < .01) return null;
-  const mid = start.clone().lerp(end, .5);
-  mid.y += connection.bend;
-  const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-  const geometry = new THREE.TubeGeometry(curve, steps, 1, 8, false);
+function pigmentation(graph, phenotype) {
+  const {radial, swimmer, colonial, mineral, ring, recursive} = phenotype;
+  const shift = graph.f.breakage * .10 - .045;
+  const hue = (radial ? .04 : swimmer ? .48 : mineral ? .57 : colonial ? .82 : ring ? .19 : recursive ? .32 : .11) + shift;
+  return {
+    skin: new THREE.Color().setHSL((hue + 1) % 1, mineral ? .43 : .53, .37),
+    belly: new THREE.Color().setHSL((hue + 1.06) % 1, .45, .62),
+    accent: new THREE.Color().setHSL((hue + (radial ? .43 : .08)) % 1, .72, .56)
+  };
+}
+
+function bodyForm(source, origin, radii, axis, palette, ridges) {
+  const geometry = source.clone();
   const position = geometry.attributes.position;
-  const tip = parts[connection.b].radius;
-  const base = Math.min(parts[connection.a].radius, Math.max(tip * 1.34, Math.min(16, span * .32)));
-  const vertex = new THREE.Vector3();
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const center = curve.getPointAt(t);
-    const radius = THREE.MathUtils.lerp(base, tip, t ** .78) * (1 + .17 * Math.sin(Math.PI * t));
-    for (let j = 0; j <= 8; j++) {
-      const index = i * 9 + j;
-      vertex.fromBufferAttribute(position, index).sub(center).multiplyScalar(radius).add(center);
-      position.setXYZ(index, vertex.x, vertex.y, vertex.z);
-    }
+  const colors = [];
+  const orientation = new THREE.Quaternion().setFromUnitVectors(up, axis);
+  const vertex = new THREE.Vector3(), surfaceColor = new THREE.Color();
+  for (let i = 0; i < position.count; i++) {
+    vertex.fromBufferAttribute(position, i);
+    const angle = Math.atan2(vertex.z, vertex.x);
+    const stripe = Math.sin(angle * 9 + vertex.y * 3) * ridges;
+    const width = (1 - vertex.y * .17 + stripe * .09);
+    vertex.set(vertex.x * radii[0] * width, vertex.y * radii[1], vertex.z * radii[2] * width)
+      .applyQuaternion(orientation);
+    surfaceColor.copy(palette.belly).lerp(palette.skin, THREE.MathUtils.clamp(.53 + vertex.y / (radii[0] * 1.7), 0, 1));
+    surfaceColor.multiplyScalar(1 + stripe * .12);
+    colors.push(surfaceColor.r, surfaceColor.g, surfaceColor.b);
+    vertex.add(origin);
+    position.setXYZ(i, vertex.x, vertex.y, vertex.z);
   }
   geometry.computeVertexNormals();
-  const normals = geometry.attributes.normal;
-  const seam = new THREE.Vector3();
-  for (let i = 0; i <= steps; i++) {
-    const start = i * 9, end = start + 8;
-    seam.fromBufferAttribute(normals, start).add(vertex.fromBufferAttribute(normals, end)).normalize();
-    normals.setXYZ(start, seam.x, seam.y, seam.z);
-    normals.setXYZ(end, seam.x, seam.y, seam.z);
-  }
-  return {geometry, axis};
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  // Sweeps and indivisible body shapes only need positions, normals and color.
+  geometry.deleteAttribute("uv");
+  return geometry;
 }
 
-function ellipsoid(group, material, point, radii) {
-  const mesh = new THREE.Mesh(radii[0] > 24 ? largeSphere : sphere, material);
-  mesh.position.copy(point);
-  mesh.scale.set(...radii);
-  group.add(mesh);
-  return mesh;
+function solidPalette(value) {
+  return {skin:value, belly:value};
 }
 
-function disposeCreature() {
-  if (!creature) return;
-  const materials = new Set();
-  creature.traverse(mesh => {
+function disposeCreature(old) {
+  if (!old) return;
+  old.traverse(mesh => {
     if (!mesh.isMesh) return;
-    if (mesh.geometry !== sphere && mesh.geometry !== largeSphere) mesh.geometry.dispose();
-    if (mesh.isInstancedMesh) mesh.dispose();
-    materials.add(mesh.material);
+    mesh.geometry.dispose();
+    mesh.material.dispose();
   });
-  for (const material of materials) material.dispose();
-  scene.remove(creature);
+  scene.remove(old);
 }
 
-function createCreature(graph) {
+function makeCreature(graph, previous) {
   const anatomy = interpret(graph);
-  const [base, highlight, light] = palettes[graph.type];
-  const skin = new THREE.MeshPhysicalMaterial({color: base, roughness: .43, clearcoat: .34});
-  const shell = new THREE.MeshPhysicalMaterial({color: highlight, roughness: .39, clearcoat: .48});
-  const pupil = new THREE.MeshStandardMaterial({color: 0x081819, roughness: .17});
-  pulseMaterial = new THREE.MeshStandardMaterial({color: light, emissive: light, emissiveIntensity: .55});
+  const {parts, connections, phenotype} = anatomy;
+  const palette = pigmentation(graph, phenotype);
   const model = new THREE.Group();
   const group = new THREE.Group();
   model.add(group);
-  const directions = new Map();
-  const tubes = [];
-  const steps = anatomy.connections.length > 250 ? 4 : 8;
-  for (const connection of anatomy.connections) {
-    const tissue = makeTissue(connection, anatomy.parts, steps);
-    if (!tissue) continue;
-    tubes.push(tissue.geometry);
-    directions.set(connection.b, tissue.axis);
-  }
-  if (tubes.length) {
-    group.add(new THREE.Mesh(mergeGeometries(tubes), skin));
-    for (const tube of tubes) tube.dispose();
-  }
-  anatomy.parts.forEach((part, i) => {
-    const origin = new THREE.Vector3(...part.position);
-    const r = part.radius;
-    const axis = directions.get(i) || up;
-    if (part.kind === "mantle") {
-      ellipsoid(group, skin, origin, [r * 1.21, r * .79, r]);
-      ellipsoid(group, shell, origin.clone().addScaledVector(up, r * .38), [r * .95, r * .55, r * .83]);
-      for (let j = 0; j < 9; j++) {
-        const angle = j * Math.PI * 2 / 9;
-        const point = origin.clone().add(new THREE.Vector3(Math.cos(angle) * r * .81, r * .63, Math.sin(angle) * r * .71));
-        ellipsoid(group, pulseMaterial, point, [r * .077, r * .048, r * .077]);
-      }
-      const eyeCenter = origin.clone().add(new THREE.Vector3(0, r * .24, r * .78));
-      for (const side of [-1, 1]) {
-        const eye = eyeCenter.clone().add(new THREE.Vector3(side * r * .43, 0, 0));
-        ellipsoid(group, skin, eye, [r * .32, r * .29, r * .26]);
-        eye.z += r * .16;
-        ellipsoid(group, pulseMaterial, eye, [r * .23, r * .21, r * .16]);
-        eye.z += r * .13;
-        ellipsoid(group, pupil, eye, [r * .068, r * .16, r * .054]);
-      }
-    } else if (part.kind === "sensor" || part.kind === "crest") {
-      ellipsoid(group, shell, origin, [r * .86, r * 1.52, r * .86]).quaternion.setFromUnitVectors(up, axis);
-      ellipsoid(group, pulseMaterial, origin.clone().addScaledVector(axis, r * .95), [r * .5, r * .5, r * .5]);
-    } else {
-      ellipsoid(group, skin, origin, [r, r * (part.kind === "body" ? 1.42 : 1.03), r]).quaternion.setFromUnitVectors(up, axis);
+  const positions = parts.map(part => new THREE.Vector3(...part.position));
+  const skin = [], fins = [], spots = [], eyes = [];
+  const axes = new Map();
+  const detail = connections.length > 210 ? 3 : connections.length > 65 ? 5 : 8;
+  const insert = (bucket, source, origin, radii, axis, colors, ridges = 0) =>
+    bucket.push(bodyForm(source, origin, radii, axis, colors, ridges));
+
+  connections.forEach((edge, i) => {
+    const sweep = swept(edge, parts, detail, palette, phenotype.mineral);
+    if (!sweep) return;
+    skin.push(sweep.geometry);
+    axes.set(edge.b, sweep.axis);
+    if (edge.kind === "fin" || (edge.membrane && phenotype.ring)) {
+      fins.push(finSheet(sweep.curve, (12 + graph.f.membrane * 22) * (phenotype.ring ? .58 : 1),
+        positions[edge.b].z < positions[edge.a].z ? -1 : 1, palette));
+    } else if (edge.kind === "spine" && phenotype.swimmer) {
+      fins.push(finSheet(sweep.curve, 16 + graph.f.membrane * 11, i % 2 ? -1 : 1, palette));
     }
   });
-  for (const geometry of [sphere, largeSphere]) {
-    for (const material of [skin, shell, pupil, pulseMaterial]) {
-      const parts = group.children.filter(mesh => mesh.geometry === geometry && mesh.material === material);
-      if (!parts.length) continue;
-      const batch = new THREE.InstancedMesh(geometry, material, parts.length);
-      parts.forEach((mesh, index) => {
-        mesh.updateMatrix();
-        batch.setMatrixAt(index, mesh.matrix);
-      });
-      group.remove(...parts);
-      group.add(batch);
+
+  parts.forEach((part, i) => {
+    const p = positions[i], r = part.radius;
+    const axis = axes.get(i) || up;
+    if (part.kind === "mantle") {
+      insert(skin, large, p, [r * .87, r * .8, r], up, palette, .89);
+      for (let j = 0; j < 12; j++) {
+        const angle = j * Math.PI / 6;
+        const pore = p.clone().add(new THREE.Vector3(Math.cos(angle) * r * .66, r * (.49 + .04 * (j % 3)), Math.sin(angle) * r * .76));
+        insert(spots, small, pore, [r * .046, r * .029, r * .062], up, solidPalette(palette.accent));
+      }
+      for (const side of [-1, 1]) {
+        const eye = p.clone().add(new THREE.Vector3(side * r * .36, -r * .05, r * .88));
+        const eyeAxis = new THREE.Vector3(side * .4, .08, 1).normalize();
+        insert(eyes, small, eye, [r * .145, r * .083, r * .106], eyeAxis, solidPalette(color(0x13232a)));
+        insert(spots, small, eye.addScaledVector(eyeAxis, r * .075), [r * .055, r * .026, r * .046], eyeAxis, solidPalette(palette.accent));
+      }
+    } else if (part.kind === "nucleus") {
+      insert(skin, large, p, [r * 1.38, r * .64, r * 1.18], up, palette, .8);
+      insert(spots, small, p.clone().addScaledVector(up,r * .57), [r * .30, r * .13, r * .30], up, solidPalette(palette.accent));
+    } else if (part.kind === "head") {
+      const direction = positions[part.neighbors[0]]?.clone().sub(p).normalize() || up;
+      direction.negate();
+      insert(skin, large, p, [r * 1.01, r * 1.51, r * .81], direction, palette, .4);
+      if (!phenotype.recursive) {
+        for (const side of [-1, 1]) {
+          const eye = p.clone().addScaledVector(direction, r * .5).add(new THREE.Vector3(0, r * .45, side * r * .77));
+          insert(eyes, small, eye, [r * .135, r * .145, r * .075], up, solidPalette(color(0x101820)));
+        }
+      }
+    } else if (part.kind === "polyp" || part.kind === "crown" || part.kind === "scute") {
+      const crystal = phenotype.mineral || part.kind === "crown";
+      const siphon = !crystal && part.kind === "polyp";
+      const stalk = siphon ? 1.78 : crystal ? 2.25 : 1.15;
+      insert(skin, crystal ? facet : large, p, [r * .83, r * stalk, r * .77], up, palette, crystal ? 0 : 1);
+      if (siphon) {
+        const lip = p.clone().addScaledVector(up, r * 1.37);
+        insert(skin, large, lip, [r * .61, r * .29, r * .54], up, palette, 1.25);
+        const opening = lip.addScaledVector(up, r * .25);
+        insert(eyes, small, opening, [r * .39, r * .045, r * .32], up, solidPalette(palette.skin.clone().multiplyScalar(.13)));
+      } else {
+        const tip = p.clone().addScaledVector(up, r * (crystal ? 1.42 : .99));
+        insert(spots, small, tip, [r * .21, r * .14, r * .21], up, solidPalette(palette.accent));
+      }
+    } else if (part.degree > 1) {
+      const thickness = part.kind === "body" ? 1.06 : .90;
+      insert(skin, small, p, [r * thickness, r * 1.09, r * thickness * .86], axis, palette, part.kind === "body" ? .65 : 0);
     }
+  });
+
+  const structureKey = connections.map(edge => `${edge.a}:${edge.b}:${edge.kind}:${edge.membrane}`).join("|");
+  const compatible = previous?.userData.structureKey === structureKey && previous.userData.family === anatomy.family;
+  const deform = {time:{value:0}, blend:{value:1}};
+  const roughness = phenotype.mineral ? .29 : phenotype.swimmer ? .44 : .56;
+  const batches = [
+    ["skin", skin, {roughness, metalness:phenotype.mineral ? .42 : .07}],
+    ["membranes", fins, {roughness:.61, side:THREE.DoubleSide, transparent:true, opacity:.76, depthWrite:false, forceSinglePass:true}],
+    ["sensors", spots, {roughness:.46, emissive:palette.accent, emissiveIntensity:.17}],
+    ["eyes", eyes, {roughness:.24}]
+  ];
+  let blends = false;
+  for (const [name, sources, properties] of batches) {
+    if (!sources.length) continue;
+    // Icosahedra are nonindexed, while the swept skin and spheres are indexed.
+    // Give small facets sequential indices so all skin stays in one draw.
+    for (const source of sources) {
+      if (!source.index) source.setIndex(Array.from({length:source.attributes.position.count}, (_, i) => i));
+    }
+    const geometry = mergeGeometries(sources);
+    for (const source of sources) source.dispose();
+    const oldPositions = compatible && previous.getObjectByName(name)?.geometry.attributes.position;
+    const position = geometry.attributes.position;
+    const canBlend = oldPositions?.count === position.count;
+    geometry.setAttribute("previousPosition", canBlend ? oldPositions.clone() : position);
+    blends ||= canBlend;
+    const material = new THREE.MeshStandardMaterial({vertexColors:true, ...properties});
+    bindMotion(material, deform, phenotype, phenotype.recursive ? 6 : phenotype.swimmer ? 13 : 9);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = name;
+    mesh.frustumCulled = false;
+    group.add(mesh);
   }
   const bounds = new THREE.Box3().setFromObject(group);
   group.position.copy(bounds.getCenter(new THREE.Vector3()).negate());
-  const size = bounds.getSize(new THREE.Vector3()).length();
-  model.userData.radius = size / 2;
+  Object.assign(model.userData, {
+    radius:bounds.getSize(new THREE.Vector3()).length() / 2,
+    structureKey, family:anatomy.family, deform,
+    blendStart:blends && !reduceMotion.matches ? performance.now() : null
+  });
   return model;
 }
 
 function paint(time = 0) {
-  if (!creature) return;
-  const t = motion.checked ? time / 1000 : 0;
-  creature.scale.set(1 + .019 * Math.sin(t * 2), 1 + .055 * Math.sin(t * 2), 1 + .019 * Math.sin(t * 2));
-  creature.rotation.z = .036 * Math.sin(t * 1.1);
-  pulseMaterial.emissiveIntensity = .6 + .22 * Math.sin(t * 2);
+  if (!creature) return false;
+  const {deform, blendStart} = creature.userData;
+  deform.time.value = motion.checked ? time / 1000 : 0;
+  const mix = blendStart === null ? 1 : Math.min(1, Math.max(0, (time - blendStart) / 175));
+  deform.blend.value = mix * mix * (3 - 2 * mix);
   renderer.render(scene, camera);
+  return mix < 1;
 }
 
 function tick(time) {
   frame = 0;
   if (!visible || document.hidden || view.value !== "creature") return;
-  paint(time);
-  if (motion.checked) frame = requestAnimationFrame(tick);
+  const blending = paint(time);
+  if (motion.checked || blending) frame = requestAnimationFrame(tick);
 }
 
 function requestPaint() {
@@ -180,19 +220,25 @@ function resize() {
 
 function show(graph) {
   const first = !creature;
-  disposeCreature();
-  creature = createCreature(graph);
+  const previous = creature;
+  creature = makeCreature(graph, previous);
+  disposeCreature(previous);
+  if (previous && !reduceMotion.matches && previous.userData.structureKey !== creature.userData.structureKey) {
+    reveal?.cancel();
+    reveal = canvas.animate([{opacity:.63},{opacity:1}],{duration:200,easing:"ease-out"});
+  }
   scene.add(creature);
   const radius = creature.userData.radius;
   const ratio = radius / (activeGraph?.radius || radius);
-  if (first) camera.position.set(radius * .64, radius * 1.12, radius * 2.33);
+  if (first) frameCreature(radius);
   else camera.position.multiplyScalar(ratio);
   controls.minDistance = radius * .53;
   controls.maxDistance = radius * 6;
   controls.update();
   activeGraph = {id: graph.id, radius};
   canvas.dataset.specimen = graph.id;
-  description.textContent = "Drag to orbit · scroll or pinch to zoom";
+  canvas.dataset.family = creature.userData.family;
+  description.textContent = `${creature.userData.family} · drag to orbit · scroll or pinch to zoom`;
   requestPaint();
 }
 
@@ -203,7 +249,13 @@ function useFallback() {
   document.querySelector("#fallbackView").hidden = false;
   document.querySelector("#structureView").hidden = true;
   motion.parentElement.hidden = true;
+  document.querySelector("#resetCamera").hidden = true;
   description.textContent = "3D unavailable on this device. Showing the 2D interpretation.";
+}
+
+function frameCreature(radius) {
+  const fit = Math.max(1, 1.13 / (camera.aspect || 1));
+  camera.position.set(radius * .64, radius * 1.23, radius * 2.64 * fit);
 }
 
 function init() {
@@ -220,6 +272,14 @@ function init() {
   camera = new THREE.PerspectiveCamera(33, 1, .5, 12000);
   controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
+  document.querySelector("#resetCamera").addEventListener("click", () => {
+    if (!activeGraph) return;
+    const r = activeGraph.radius;
+    frameCreature(r);
+    controls.target.set(0, 0, 0);
+    controls.update();
+    requestPaint();
+  });
   controls.addEventListener("change", requestPaint);
   scene.add(new THREE.HemisphereLight(0xffe6c5, 0x40576d, 2));
   for (const [color, strength, xyz] of [[0xffe1b4, 3.3, [-2, 4, 3]], [0x6de1ff, 3.7, [2, 1, -3]]]) {
@@ -249,14 +309,17 @@ function init() {
 
 function queueCreature() {
   if (view.value !== "creature" || rebuild) return;
-  rebuild = requestAnimationFrame(() => {
+  // The graph and URL still update on every input. Coalesce GPU rebuilds to
+  // leave room for interaction during a fast drag, including dense graphs.
+  rebuild = setTimeout(() => {
     rebuild = 0;
     const graph = window.currentGraph;
-    if (graph && graph !== queueCreature.lastGraph) {
+    if (view.value === "creature" && graph && graph !== queueCreature.lastGraph) {
       queueCreature.lastGraph = graph;
       show(graph);
+      lastBuild = performance.now();
     }
-  });
+  }, Math.max(0, 48 - (performance.now() - lastBuild)));
 }
 
 init();
