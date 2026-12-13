@@ -83,3 +83,11 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
   .sidebar { display: block; }
   .side-section + .side-section { border-left: 0; border-top: 1px solid var(--line); }
 }
+#coordinate-panel { scroll-margin-top: 18px; }
+#coordinate-table table { margin-top: 12px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+#coordinate-table th, #coordinate-table td { padding: 5px 14px; border-bottom: 1px solid var(--line); text-align: right; }
+#coordinate-table th:first-child, #coordinate-table td:first-child { text-align: left; }
+@media (max-width:600px) {
+  .toolbar { flex-wrap: wrap; }
+  .toggles { flex-wrap: wrap; }
+}

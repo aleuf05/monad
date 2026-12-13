@@ -1,9 +1,10 @@
 const parameter = new URLSearchParams(location.search).get("id") || "";
 const generated = location.pathname.endsWith("/exercise.html");
 const exercise = /^SW-\d{3,}$/.test(parameter) ? parameter : "";
+const legacyEngineering = document.body.dataset.engineeringBracket === "true";
 const base = generated ? "library-data/" + exercise + "/" : "";
 const assets = {
-  drawing: base + (generated ? "drawing.svg" : "SW-001.svg"),
+  drawing: base + (generated ? "drawing.svg" : legacyEngineering ? "SW-001-engineering.svg" : "SW-001.svg"),
   reference: base + (generated ? "reference.dxf" : "SW-001-reference.dxf"),
   specification: base + "exercise.json",
   verification: base + "verification.json",
@@ -30,7 +31,7 @@ function setupDrawing(source) {
   const drawingDimensions = svg.querySelector("#dimensions");
   const drawingConstruction = svg.querySelector("#construction");
   const [left, top, width, height] = svg.getAttribute("viewBox").split(" ").map(Number);
-  if (generated) drawing.style.aspectRatio = width + " / " + height;
+  if (generated || legacyEngineering) drawing.style.aspectRatio = width + " / " + height;
   let scale = 1;
   let centerX = left + width / 2;
   let centerY = top + height / 2;
@@ -111,13 +112,17 @@ function setupExercise(spec) {
     item.textContent = skill;
     get("skills").append(item);
   }
-  for (const [name, text] of spec.instructions) {
+  for (const [name, original] of spec.instructions) {
+    const text = legacyEngineering && name === "Interior cutout"
+      ? "Use Detail A to locate the unrounded P, Q and S vertices. Connect P→Q→S→P, round each corner to R4 and retain the minor tangent arcs."
+      : original;
     const item = document.createElement("li");
     const lead = document.createElement("strong");
     lead.textContent = name + ". ";
     item.append(lead, text);
     get("instructions").append(item);
   }
+  setupCoordinates(spec);
   get("answer").addEventListener("toggle", event => {
     const reference = get("reference");
     if (event.target.open) reference.href = assets.reference;
@@ -125,10 +130,40 @@ function setupExercise(spec) {
   });
 }
 
+function setupCoordinates(spec) {
+  const toggle = get("show-coordinates");
+  if (!toggle) return;
+  const entries = Object.entries(spec.construction || {}).filter(([, values]) => values.length === 2);
+  const table = document.createElement("table");
+  const header = table.createTHead().insertRow();
+  for (const title of ["Datum", "X (mm)", "Y (mm)"]) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = title;
+    header.append(cell);
+  }
+  const rows = table.createTBody();
+  for (const [name, coords] of entries) {
+    const row = rows.insertRow();
+    for (const value of [name, ...coords.map(coordinate => spec.driving[coordinate] ?? coordinate)]) {
+      row.insertCell().textContent = value;
+    }
+  }
+  get("coordinate-table").replaceChildren(table);
+  toggle.disabled = false;
+  toggle.addEventListener("change", () => {
+    get("coordinate-panel").hidden = !toggle.checked;
+    if (toggle.checked) get("coordinate-panel").scrollIntoView({ block: "start" });
+  });
+}
+
 function setupVerification(data) {
   const { geometry, constraints } = data;
   const dof = constraints.remaining_dof;
-  get("verification-status").textContent = `Geometry checks passed · ${dof} remaining DoF in reduced model`;
+  const published = data.published_drawing;
+  get("verification-status").textContent = published
+    ? `Geometry and printed drawing checks passed · ${published.remaining_dof} remaining DoF in reduced model`
+    : `Geometry checks passed · ${dof} remaining DoF in reduced model`;
   const rows = [
     ["Closed wires", geometry.closed_wires],
     ["Tangent joins", geometry.tangent_joins],
@@ -139,6 +174,11 @@ function setupVerification(data) {
     ["Unresolved branches", constraints.unresolved_branches],
     ["Max reconstruction", `${constraints.max_geometry_residual_mm.toExponential(2)} mm`],
   ];
+  if (published) rows.push(
+    ["Printed driving callouts", published.driving_callouts],
+    ["Drawing reconstruction rank", `${published.rank}/${published.unknowns}`],
+    ["Error from printed values", `${published.max_geometry_residual_mm.toExponential(2)} mm`],
+  );
   for (const [label, value] of rows) {
     const row = document.createElement("div");
     row.className = "metric";
@@ -162,7 +202,12 @@ if (generated && !exercise) {
     get("exercise-title").textContent = "Exercise unavailable";
     get("instructions").textContent = error.message;
   });
-  readAsset(assets.verification, "json").then(setupVerification).catch(error => {
+  const verification = readAsset(assets.verification, "json");
+  const measured = legacyEngineering
+    ? Promise.all([verification, readAsset("SW-001-engineering.json", "json")]).then(
+        ([data, published]) => ({...data, published_drawing: published}))
+    : verification;
+  measured.then(setupVerification).catch(error => {
     get("verification-status").textContent = error.message;
   });
 }

@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="viewer.css">
 <script type="module" src="viewer.js"></script>
 </head>
-<body>
+<body data-engineering-bracket="true">
 <header class="masthead"><div class="frame">
   <a class="wordmark" href="/sketchwright/" aria-label="Sketchwright"><span class="brand-mark" aria-hidden="true">✛</span> Sketchwright</a>
   <a class="home-link" href="/">Fleet Monad <span aria-hidden="true">↗</span></a>
@@ -27,6 +27,7 @@
         <div class="toggles">
           <label><input type="checkbox" id="show-dimensions" checked disabled> Dimensions</label>
           <label><input type="checkbox" id="show-construction" disabled> Construction</label>
+          <label><input type="checkbox" id="show-coordinates" aria-controls="coordinate-panel" disabled> Coordinate table</label>
         </div>
         <div class="zoom" aria-label="Drawing zoom">
           <button id="zoom-out" aria-label="Zoom out" disabled>−</button>
@@ -37,7 +38,7 @@
       <div id="drawing" aria-label="Technical drawing" tabindex="0"><p id="load-status" role="status">Loading drawing…</p></div>
       <div class="sheet-footer">
         <span>SW-001 <span class="divider">/</span> PLAN VIEW</span>
-        <a href="SW-001.svg" download>Download SVG <span aria-hidden="true">↓</span></a>
+        <a href="SW-001-engineering.svg" download>Download SVG <span aria-hidden="true">↓</span></a>
       </div>
     </section>
 
@@ -52,7 +53,7 @@
         <details>
           <summary>View test results</summary>
           <dl id="metrics"></dl>
-          <p class="muted">Reduced SciPy reconstruction. Manual Onshape acceptance pending.</p>
+          <p class="muted">Reduced SciPy reconstruction. Original profile accepted in Onshape. The revised sheet adds a dimensioned cutout detail.</p>
           <a href="verification.json">Verification data ↗</a>
         </details>
       </section>
@@ -60,12 +61,17 @@
         <h2>Answer key</h2>
         <details id="answer">
           <summary>Reveal reference DXF</summary>
-          <p>Compare your sketch with the exact solution. The DXF includes the finished profile and three mounting holes in millimeters.</p>
+          <p>Compare your sketch with the exact solution. The DXF includes the finished profile and interior features in millimeters.</p>
           <a class="download" id="reference" download>Download DXF <span aria-hidden="true">↓</span></a>
         </details>
       </section>
     </aside>
   </div>
+
+  <section class="reconstruction" id="coordinate-panel" aria-labelledby="coordinate-title" hidden>
+    <h2 id="coordinate-title">Supplementary coordinate table</h2>
+    <div id="coordinate-table"></div>
+  </section>
 
   <section class="reconstruction" aria-labelledby="reconstruction-title">
     <div class="reconstruction-header">

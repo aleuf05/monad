@@ -1,0 +1,10 @@
+{
+  "method": "Printed plan and cutout detail dimensions with visible tangent and trim rules",
+  "rank": 39,
+  "unknowns": 39,
+  "remaining_dof": 0,
+  "driving_callouts": 13,
+  "reference_callouts": 3,
+  "max_dimension_error": 0.0,
+  "max_geometry_residual_mm": 1.0048591735576161e-14
+}

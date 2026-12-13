@@ -27,17 +27,16 @@ def run(home, screenshot):
         expect(page.locator("#metadata")).to_have_text("SW-001 · Intermediate")
         svg = page.locator("#drawing svg")
         expect(svg).to_be_visible()
-        expect(svg.locator(".part")).to_have_count(1)
-        expect(svg.locator("[data-dimension]")).to_have_count(17)  # PQ repeats the same Y ordinate
+        expect(svg.locator(".part")).to_have_count(2)
+        expect(svg.locator("[data-dimension], [data-detail]")).to_have_count(16)
         expect(page.locator("#verification-status")).to_contain_text("0 remaining DoF")
         expect(page.locator("#instructions li")).to_have_count(5)
         assert svg.evaluate("""svg => {
-          const box = svg.viewBox.baseVal;
+          const box = svg.getBoundingClientRect();
           return [...svg.querySelectorAll("#dimensions text")].every(label => {
-            const rect = label.getBBox();
-            return rect.x >= box.x && rect.y >= box.y &&
-              rect.x + rect.width <= box.x + box.width &&
-              rect.y + rect.height <= box.y + box.height;
+            const rect = label.getBoundingClientRect();
+            return rect.left >= box.left - 1 && rect.top >= box.top - 1 &&
+              rect.right <= box.right + 1 && rect.bottom <= box.bottom + 1;
           });
         }"""), "A dimension label clips the default drawing viewport"
 
@@ -45,7 +44,7 @@ def run(home, screenshot):
         guides = page.get_by_label("Construction", exact=True)
         dims.uncheck()
         expect(svg.locator("#dimensions")).to_have_attribute("visibility", "hidden")
-        expect(svg.locator(".part")).to_be_visible()
+        expect(svg.locator(".part").first).to_be_visible()
         guides.check()
         expect(svg.locator("#construction")).to_have_attribute("visibility", "visible")
         guides.uncheck()
@@ -63,7 +62,7 @@ def run(home, screenshot):
 
         with page.expect_download() as download:
             page.get_by_role("link", name="Download SVG").click()
-        assert download.value.suggested_filename == "SW-001.svg"
+        assert download.value.suggested_filename == "SW-001-engineering.svg"
         assert "<svg" in Path(download.value.path()).read_text()
         assert page.locator("#reference").get_attribute("href") is None
         assert not page.get_by_text("Download DXF").is_visible()

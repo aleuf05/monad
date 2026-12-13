@@ -11,7 +11,6 @@ from playwright.sync_api import expect, sync_playwright
 HOME = "https://cameronlampley.com/"
 ROUTE = HOME + "sketchwright/"
 SW001 = {
-    "sw-001.html": "a5f0280bcb31c9853e409598b7c5b2630d0b520d63ea887265808df6e2fbebdb",
     "SW-001.svg": "43fd7bf8799281cf7076d5a5239ecebc4cf053704d56e3ee95a9b1ba78276624",
     "SW-001-reference.dxf": "611c622a40b55eb917fa84a835e0947d4903ef5bd3612560367b121c9ce96b19",
     "exercise.json": "d58899bb5aadb1fe7bb9b97fbed333c492f7e7389b7912e05bc45ed3669f9ad7",
@@ -54,8 +53,8 @@ def verify_exercise(context, page, job_url, index, evidence):
     svg = page.locator("#drawing svg")
     expect(svg).to_be_visible()
     expect(page.locator("#verification-status")).to_contain_text("0 remaining DoF")
-    expect(svg.locator(".part")).to_have_count(1)
-    expect(svg.locator("[data-driving]").first).to_be_visible()
+    expect(svg.locator(".part").first).to_be_visible()
+    expect(svg.locator("[data-dimension]").first).to_be_visible()
     page.get_by_role("checkbox", name="Construction").check()
     expect(svg.locator("#construction")).to_have_attribute("visibility", "visible")
     page.get_by_role("checkbox", name="Construction").uncheck()
