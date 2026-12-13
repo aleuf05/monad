@@ -1,0 +1,4 @@
+ezdxf==1.4.5
+cadquery==2.8.0
+scipy==1.18.1
+playwright==1.66.0

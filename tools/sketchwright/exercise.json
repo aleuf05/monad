@@ -1,0 +1,97 @@
+{
+  "id": "SW-001",
+  "title": "Asymmetric tri-lobe bracket",
+  "difficulty": "Intermediate",
+  "skills": ["Tangency", "Concentricity", "Equal radii", "Construction geometry", "Fillets", "Trimming", "Locating dimensions"],
+  "units": "mm",
+  "driving": {
+    "lower_span": 76,
+    "upper_x": 30,
+    "upper_y": 56,
+    "transition_y": 24,
+    "lobe_radius": 12,
+    "hole_diameter": 10,
+    "relief_radius": 36,
+    "cut_left_x": 23,
+    "cut_right_x": 54,
+    "cut_base_y": 25,
+    "cut_tip_x": 32,
+    "cut_tip_y": 46,
+    "fillet_radius": 4
+  },
+  "reference": {"width": "outer envelope width", "height": "outer envelope height", "cut_angle": "unfilleted triangle angle at P"},
+  "construction": {
+    "A": [0, 0],
+    "B": ["lower_span", 0],
+    "C": ["upper_x", "upper_y"],
+    "T": ["lower_span", "transition_y"],
+    "P": ["cut_left_x", "cut_base_y"],
+    "Q": ["cut_right_x", "cut_base_y"],
+    "S": ["cut_tip_x", "cut_tip_y"]
+  },
+  "primitives": {
+    "relief": ["arc", "relief_radius"],
+    "lobe_B": ["arc", "lobe_radius"],
+    "vertical": ["line"],
+    "transition": ["arc", "lobe_radius"],
+    "right": ["line"],
+    "lobe_C": ["arc", "lobe_radius"],
+    "left": ["line"],
+    "lobe_A": ["arc", "lobe_radius"],
+    "fillet_P": ["arc", "fillet_radius"],
+    "base": ["line"],
+    "fillet_Q": ["arc", "fillet_radius"],
+    "cut_right": ["line"],
+    "fillet_S": ["arc", "fillet_radius"],
+    "cut_left": ["line"],
+    "hole_A": ["circle", "hole_diameter"],
+    "hole_B": ["circle", "hole_diameter"],
+    "hole_C": ["circle", "hole_diameter"]
+  },
+  "relationships": {
+    "horizontal": [["A", "B"], ["P", "Q"]],
+    "vertical": [["B", "T"]],
+    "concentric": {"hole_A": "A", "hole_B": "B", "hole_C": "C"},
+    "equal_radii": [["lobe_A", "lobe_B", "lobe_C", "transition"], ["fillet_P", "fillet_Q", "fillet_S"]],
+    "common_tangents": {"left": ["C", "A"], "right": ["T", "C"], "vertical": ["B", "T"]},
+    "external_tangency": {"relief": ["A", "B"]},
+    "fillet_triangle": ["P", "Q", "S"]
+  },
+  "branches": {
+    "relief_center": "below AB",
+    "relief_sweep": "clockwise minor",
+    "outer_tangents": "right of each directed center pair",
+    "retained_lobe_arcs": "counterclockwise between adjacent contacts",
+    "cutout_fillets": "inside triangle, counterclockwise minor"
+  },
+  "profiles": {
+    "outer": ["relief", "lobe_B", "vertical", "transition", "right", "lobe_C", "left", "lobe_A"],
+    "cutout": ["fillet_P", "base", "fillet_Q", "cut_right", "fillet_S", "cut_left"],
+    "holes": ["hole_A", "hole_B", "hole_C"]
+  },
+  "annotations": [
+    {"parameter":"lower_span","kind":"horizontal","from":"A","to":"B","offset":-20},
+    {"parameter":"upper_x","kind":"horizontal","from":"A","to":"C","offset":73},
+    {"parameter":"upper_y","kind":"vertical","from":"A","to":"C","offset":-22},
+    {"parameter":"transition_y","kind":"vertical","from":"B","to":"T","offset":98},
+    {"parameter":"lobe_radius","kind":"radius","feature":"lobe_B","angle":-48,"label":[96,-10],"prefix":"4 × "},
+    {"parameter":"hole_diameter","kind":"diameter","feature":"hole_C","angle":45,"label":[54,68],"prefix":"3 × "},
+    {"parameter":"relief_radius","kind":"radius","feature":"relief","angle":78,"label":[51,14]},
+    {"parameter":"fillet_radius","kind":"radius","feature":"fillet_S","angle":90,"label":[45,48],"prefix":"3 × "},
+    {"parameter":"cut_left_x","kind":"ordinate","point":"P","axis":0},
+    {"parameter":"cut_right_x","kind":"ordinate","point":"Q","axis":0},
+    {"parameter":"cut_base_y","kind":"ordinate","point":"P","axis":1},
+    {"parameter":"cut_tip_x","kind":"ordinate","point":"S","axis":0},
+    {"parameter":"cut_tip_y","kind":"ordinate","point":"S","axis":1},
+    {"parameter":"cut_angle","kind":"angular","vertex":"P","rays":["Q","S"],"offset":10},
+    {"parameter":"width","kind":"envelope","axis":0,"offset":-29},
+    {"parameter":"height","kind":"envelope","axis":1,"offset":108}
+  ],
+  "instructions": [
+    ["Datums and lobes", "Set A at the origin. Locate B and C from A as shown. Draw the three equal mounting circles and their concentric holes. Locate T directly above B. Use the same outer radius at T."],
+    ["Lower relief", "Draw the relief circle at the specified radius externally tangent to the outer circles at A and B, with its center below AB. Retain the upper minor arc between the two contacts."],
+    ["Outer sides", "Use external common tangents on the right of each directed pair B→T, T→C and C→A. Retain the vertical tangent from B to T. Starting at the relief contact on B, retain each outer arc counterclockwise between adjoining tangencies until the boundary returns to the relief at A."],
+    ["Interior cutout", "Locate the unrounded construction vertices P, Q and S by the ordinate table. Connect P→Q→S→P and add equal internal fillets. Retain the three minor fillet arcs and the straight segments between their contacts."],
+    ["Sketch setup", "Use the origin and horizontal and vertical relationships as datums. Parent circles and the unrounded triangle can live in a construction sketch or serve as layout geometry. Apply each driving dimension once. Parentheses identify reference values."]
+  ]
+}
