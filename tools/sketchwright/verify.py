@@ -109,7 +109,7 @@ def reconstruct(spec, points, features):
             "max_equation_residual": solve_error, "max_geometry_residual_mm": float(max(errors))}
 
 
-def topology(spec, features):
+def topology(spec, features, tangent_pairs=None):
     def vector(point):
         return cq.Vector(float(point[0]), float(point[1]), 0)
 
@@ -135,15 +135,17 @@ def topology(spec, features):
     assert all(edge.isValid() for edge in edges.values())
     closure, tangencies, separated = [], [], []
     loops = []
-    for profile in ("outer", "cutout"):
-        names = spec["profiles"][profile]
+    for names in (items for key, items in spec["profiles"].items() if key != "holes"):
+        if not names:
+            continue
         for first, last in zip(names, names[1:] + names[:1]):
             a, b = features[first], features[last]
             closure.append(np.linalg.norm(a.end - b.start))
             u, v = tangent(a, True), tangent(b, False)
-            tangencies.append(abs(atan2(u[0] * v[1] - u[1] * v[0], u @ v)))
-            # For this exercise adjacent supports are tangent with a single
-            # intersection. Disjoint-support checks cover the rest of each loop.
+            if tangent_pairs is None or (first, last) in tangent_pairs:
+                tangencies.append(abs(atan2(u[0] * v[1] - u[1] * v[0], u @ v)))
+            # Adjacent supports either touch tangentially or meet at a
+            # polygon corner. Check the rest of the edge pairs separately.
         loop = [edges[name] for name in names]
         for i, j in combinations(range(len(loop)), 2):
             if j - i not in (1, len(loop) - 1):
@@ -155,7 +157,7 @@ def topology(spec, features):
     faces = [cq.Face.makeFromWires(wire) for wire in wires]
     assert all(face.isValid() for face in faces)
     gaps = [clearance(a, b) for a, b in combinations(loops, 2)]
-    assert min(gaps) > TOL and min(separated) > TOL
+    assert min(gaps, default=float("inf")) > TOL and min(separated, default=float("inf")) > TOL
     for inner in faces[1:]:
         assert abs(faces[0].intersect(inner).Area() - inner.Area()) < TOL
     for a, b in combinations(faces[1:], 2):
@@ -164,10 +166,11 @@ def topology(spec, features):
     assert face.isValid()
     assert abs(face.Area() - (faces[0].Area() - sum(f.Area() for f in faces[1:]))) < TOL
     d = spec["driving"]
-    radius_error = max(abs(features[name].radius - d[rule[1]] / (2 if rule[0] == "circle" else 1))
-                       for name, rule in spec["primitives"].items() if rule[0] != "line")
-    assert max(closure) < TOL and max(tangencies) < TOL and radius_error < TOL
+    radius_error = max((abs(features[name].radius - d[rule[1]] / (2 if rule[0] == "circle" else 1))
+                        for name, rule in spec["primitives"].items() if rule[0] != "line"), default=0)
+    max_tangency = max(tangencies, default=0)
+    assert max(closure) < TOL and max_tangency < TOL and radius_error < TOL
     return {"closed_wires": len(wires), "tangent_joins": len(tangencies),
-            "max_closure_mm": float(max(closure)), "max_tangency_rad": max(tangencies),
-            "max_radius_error_mm": radius_error, "minimum_nonadjacent_edge_gap_mm": min(separated),
-            "minimum_boundary_gap_mm": min(gaps), "net_area_mm2": face.Area()}
+            "max_closure_mm": float(max(closure)), "max_tangency_rad": max_tangency,
+            "max_radius_error_mm": radius_error, "minimum_nonadjacent_edge_gap_mm": min(separated, default=None),
+            "minimum_boundary_gap_mm": min(gaps, default=None), "net_area_mm2": face.Area()}

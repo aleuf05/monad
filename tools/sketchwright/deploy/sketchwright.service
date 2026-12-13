@@ -1,0 +1,39 @@
+[Unit]
+Description=Sketchwright Foundry
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sketchwright
+Group=sketchwright
+WorkingDirectory=/opt/sketchwright/app
+Environment=PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+EnvironmentFile=-/etc/sketchwright/settings.env
+ExecStart=/opt/sketchwright/venv/bin/python -m foundry.service
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=5
+KillMode=control-group
+StateDirectory=sketchwright
+StateDirectoryMode=0750
+UMask=0022
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=900M
+TasksMax=96
+CPUQuota=160%
+LimitNOFILE=512
+
+[Install]
+WantedBy=multi-user.target

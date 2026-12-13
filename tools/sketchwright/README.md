@@ -1,5 +1,7 @@
 # Sketchwright Sprint Zero
 
+See the [Sprint One Foundry return packet](FOUNDRY.md) for the current production deployment and worker instructions.
+
 **Engineering return packet for the Admiral and Old Captain**
 
 Sketchwright is live on GRANITE at [cameronlampley.com/sketchwright](https://cameronlampley.com/sketchwright/). Open **Sketchwright** from the [Fleet Monad homepage](https://cameronlampley.com/). The viewer opens on SW-001, an intermediate asymmetric tri-lobe bracket with a 100 × 80 mm envelope. Use the dimension and construction toggles, zoom controls, and reconstruction notes. The answer panel reveals the DXF download.

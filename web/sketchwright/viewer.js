@@ -1,3 +1,13 @@
+const parameter = new URLSearchParams(location.search).get("id") || "";
+const generated = location.pathname.endsWith("/exercise.html");
+const exercise = /^SW-\d{3,}$/.test(parameter) ? parameter : "";
+const base = generated ? "library-data/" + exercise + "/" : "";
+const assets = {
+  drawing: base + (generated ? "drawing.svg" : "SW-001.svg"),
+  reference: base + (generated ? "reference.dxf" : "SW-001-reference.dxf"),
+  specification: base + "exercise.json",
+  verification: base + "verification.json",
+};
 const get = id => document.getElementById(id);
 const drawing = get("drawing");
 const dimensions = get("show-dimensions");
@@ -20,6 +30,7 @@ function setupDrawing(source) {
   const drawingDimensions = svg.querySelector("#dimensions");
   const drawingConstruction = svg.querySelector("#construction");
   const [left, top, width, height] = svg.getAttribute("viewBox").split(" ").map(Number);
+  if (generated) drawing.style.aspectRatio = width + " / " + height;
   let scale = 1;
   let centerX = left + width / 2;
   let centerY = top + height / 2;
@@ -86,6 +97,15 @@ function setupDrawing(source) {
 function setupExercise(spec) {
   get("metadata").textContent = `${spec.id} · ${spec.difficulty}`;
   get("exercise-title").textContent = spec.title;
+  if (generated) {
+    document.title = "Sketchwright · " + spec.title;
+    get("sheet-id").textContent = spec.id;
+    get("svg-export").href = assets.drawing;
+    get("svg-export").download = spec.id + ".svg";
+    get("spec-export").href = assets.specification;
+    get("verification-export").href = assets.verification;
+    get("reference").download = spec.id + "-reference.dxf";
+  }
   for (const skill of spec.skills) {
     const item = document.createElement("li");
     item.textContent = skill;
@@ -100,7 +120,7 @@ function setupExercise(spec) {
   }
   get("answer").addEventListener("toggle", event => {
     const reference = get("reference");
-    if (event.target.open) reference.href = "SW-001-reference.dxf";
+    if (event.target.open) reference.href = assets.reference;
     else reference.removeAttribute("href");
   });
 }
@@ -131,12 +151,18 @@ function setupVerification(data) {
   }
 }
 
-readAsset("SW-001.svg", "text").then(setupDrawing).catch(error => {
-  drawing.textContent = error.message;
-});
-readAsset("exercise.json", "json").then(setupExercise).catch(error => {
-  get("instructions").textContent = error.message;
-});
-readAsset("verification.json", "json").then(setupVerification).catch(error => {
-  get("verification-status").textContent = error.message;
-});
+if (generated && !exercise) {
+  get("exercise-title").textContent = "Exercise unavailable";
+  drawing.textContent = "Choose an exercise from the library.";
+} else {
+  readAsset(assets.drawing, "text").then(setupDrawing).catch(error => {
+    drawing.textContent = error.message;
+  });
+  readAsset(assets.specification, "json").then(setupExercise).catch(error => {
+    get("exercise-title").textContent = "Exercise unavailable";
+    get("instructions").textContent = error.message;
+  });
+  readAsset(assets.verification, "json").then(setupVerification).catch(error => {
+    get("verification-status").textContent = error.message;
+  });
+}

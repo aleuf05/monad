@@ -9,6 +9,7 @@ from xml.etree import ElementTree as ET
 
 import ezdxf
 from ezdxf import units
+from ezdxf.sections.classes import REQ_R2004
 import numpy as np
 
 from drawing import annotation_values, format_dimension, render
@@ -23,9 +24,14 @@ def export_dxf(spec, features, path):
     ezdxf.options.write_fixed_meta_data_for_testing = True
     try:
         doc = ezdxf.new("R2013", units=units.MM)
-        for layer in ("OUTER", "CUTOUT", "HOLES"):
+        # ezdxf discovers the last two classes via a set. Register them
+        # in the historical SW-001 order before exporting across processes.
+        for name in (*REQ_R2004, "LAYOUT", "ACDBPLACEHOLDER"):
+            doc.classes.add_class(name)
+        for profile, items in spec["profiles"].items():
+            layer = profile.upper()
             doc.layers.new(layer)
-            for name in spec["profiles"][layer.lower()]:
+            for name in items:
                 edge = features[name]
                 attr = {"layer": layer}
                 if not isinstance(edge, Arc):
@@ -47,7 +53,7 @@ def check_dxf(spec, features, path):
     doc = ezdxf.readfile(path)
     assert doc.units == units.MM and not doc.audit().has_errors
     entities = list(doc.modelspace())
-    names = sum((spec["profiles"][layer] for layer in ("outer", "cutout", "holes")), [])
+    names = sum(spec["profiles"].values(), [])
     assert len(entities) == len(names)
     errors = []
     for entity, name in zip(entities, names):

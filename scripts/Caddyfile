@@ -192,6 +192,21 @@ cameronlampley.com {
 			reverse_proxy 127.0.0.1:4798
 		}
 
+		handle_path /sketchwright/api/* {
+			request_body {
+				max_size 4KB
+			}
+			reverse_proxy 127.0.0.1:4786
+		}
+
+		handle_path /sketchwright/library-data/* {
+			@private not path /catalog.json /SW-*/drawing.svg /SW-*/reference.dxf /SW-*/exercise.json /SW-*/verification.json
+			respond @private 404
+			header Cache-Control "no-cache"
+			root * /var/lib/sketchwright/public
+			file_server
+		}
+
 		handle {
 			root * /home/cgl/dev/monad/web
 			file_server

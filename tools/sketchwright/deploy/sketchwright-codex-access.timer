@@ -1,0 +1,9 @@
+[Unit]
+Description=Sync the operator's current inference access for Sketchwright
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

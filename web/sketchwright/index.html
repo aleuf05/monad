@@ -2,78 +2,59 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sketchwright · Asymmetric tri-lobe bracket</title>
-<link rel="stylesheet" href="viewer.css">
-<script type="module" src="viewer.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sketchwright · Exercise Foundry</title>
+<link rel="stylesheet" href="foundry.css">
+<script type="module" src="foundry.js"></script>
 </head>
 <body>
-<header class="masthead"><div class="frame">
-  <a class="wordmark" href="/sketchwright/" aria-label="Sketchwright"><span class="brand-mark" aria-hidden="true">✛</span> Sketchwright</a>
-  <a class="home-link" href="/">Fleet Monad <span aria-hidden="true">↗</span></a>
+<header class="mast"><div class="frame mast-inner">
+  <a class="wordmark" href="./"><span aria-hidden="true">✛</span> Sketchwright</a>
+  <nav aria-label="Sketchwright"><a href="./" aria-current="page">Foundry</a><a href="library.html">Library</a></nav>
+  <a class="fleet" href="/">Fleet Monad ↗</a>
 </div></header>
 <main class="frame">
-  <div class="exercise-heading">
-    <div>
-      <p class="eyebrow" id="metadata">SW-001</p>
-      <h1 id="exercise-title">Asymmetric tri-lobe bracket</h1>
+  <header class="intro">
+    <h1>Exercise Foundry</h1>
+    <p>Explore sixteen mechanical profiles. Choose one to turn into a dimensioned Onshape exercise.</p>
+  </header>
+  <form id="generate" class="design-form">
+    <label class="brief" for="brief">Design brief <span>Optional</span>
+      <textarea id="brief" name="brief" rows="2" maxlength="640" placeholder="A bearing plate with a curved silhouette and an asymmetric bolt pattern…"></textarea>
+    </label>
+    <label for="difficulty">Difficulty
+      <select id="difficulty" name="difficulty"><option>Easy</option><option selected>Intermediate</option><option>Advanced</option></select>
+    </label>
+    <button type="submit" id="generate-button">Generate Candidates</button>
+  </form>
+  <p id="feedback" role="status" class="feedback" hidden></p>
+
+  <section id="activity" class="activity" aria-labelledby="activity-title" hidden>
+    <div id="activity-preview"></div>
+    <div class="activity-main">
+      <h2 id="activity-title">Generation activity</h2>
+      <p id="activity-status" role="status"></p>
+      <ol id="stages" class="stages" aria-label="Development progress"></ol>
+      <details id="execution"><summary>Execution log</summary><ol id="events" class="events"></ol></details>
     </div>
-    <div class="heading-note">Parametric CAD exercise<br><span>Onshape · Millimeters</span></div>
-  </div>
+    <div id="activity-actions" class="activity-actions"></div>
+  </section>
 
-  <div class="workspace">
-    <section class="sheet" aria-label="Exercise drawing">
-      <div class="toolbar">
-        <div class="toggles">
-          <label><input type="checkbox" id="show-dimensions" checked disabled> Dimensions</label>
-          <label><input type="checkbox" id="show-construction" disabled> Construction</label>
-        </div>
-        <div class="zoom" aria-label="Drawing zoom">
-          <button id="zoom-out" aria-label="Zoom out" disabled>−</button>
-          <button id="zoom-reset" aria-label="Reset zoom" disabled>100%</button>
-          <button id="zoom-in" aria-label="Zoom in" disabled>+</button>
-        </div>
-      </div>
-      <div id="drawing" aria-label="Technical drawing" tabindex="0"><p id="load-status" role="status">Loading drawing…</p></div>
-      <div class="sheet-footer">
-        <span>SW-001 <span class="divider">/</span> PLAN VIEW</span>
-        <a href="SW-001.svg" download>Download SVG <span aria-hidden="true">↓</span></a>
-      </div>
-    </section>
-
-    <aside class="sidebar" aria-label="Exercise information">
-      <section class="side-section">
-        <h2>Sketching skills</h2>
-        <ul class="skills" id="skills"></ul>
-      </section>
-      <section class="side-section">
-        <h2>Verification</h2>
-        <p id="verification-status" role="status">Loading measured results…</p>
-        <details>
-          <summary>View test results</summary>
-          <dl id="metrics"></dl>
-          <p class="muted">Reduced SciPy reconstruction. Manual Onshape acceptance pending.</p>
-          <a href="verification.json">Verification data ↗</a>
-        </details>
-      </section>
-      <section class="side-section">
-        <h2>Answer key</h2>
-        <details id="answer">
-          <summary>Reveal reference DXF</summary>
-          <p>Compare your sketch with the exact solution. The DXF includes the finished profile and three mounting holes in millimeters.</p>
-          <a class="download" id="reference" download>Download DXF <span aria-hidden="true">↓</span></a>
-        </details>
-      </section>
-    </aside>
-  </div>
-
-  <section class="reconstruction" aria-labelledby="reconstruction-title">
-    <div class="reconstruction-header">
-      <h2 id="reconstruction-title">Reconstruction notes</h2>
-      <a href="exercise.json" download>Exercise specification ↓</a>
-    </div>
-    <ol id="instructions"></ol>
+  <section aria-labelledby="gallery-title" class="gallery-section">
+    <header class="section-head">
+      <div><h2 id="gallery-title">Candidate gallery</h2><p id="batch-caption" hidden></p></div>
+      <label id="archive-wrap" hidden>Past batches <select id="archive"></select></label>
+    </header>
+    <p id="empty-state" class="empty">Generate a batch to start exploring.</p>
+    <div id="gallery" class="gallery"></div>
   </section>
 </main>
+<dialog id="candidate-dialog" aria-labelledby="candidate-title">
+  <div class="dialog-head"><h2 id="candidate-title"></h2><button class="secondary icon" id="close-candidate" aria-label="Close preview">×</button></div>
+  <div id="candidate-preview" class="candidate-preview"></div>
+  <p id="candidate-intent"></p>
+  <p id="candidate-features" class="muted"></p>
+  <div class="dialog-actions" id="candidate-actions"></div>
+</dialog>
 </body>
 </html>

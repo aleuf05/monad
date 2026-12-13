@@ -1,0 +1,13 @@
+[Unit]
+Description=Refresh Sketchwright's short-lived inference credential from the operator login
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/sketchwright/app/deploy/sync-codex-access.py --source /home/cgl/.codex/auth.json
+ProtectSystem=strict
+ReadWritePaths=/etc/sketchwright/credential
+ProtectHome=read-only
+PrivateNetwork=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
