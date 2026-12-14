@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Watch · Lithophone MIDI Lab</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="night-watch.css">
+<header>
+  <div><a class="breadcrumb" href="/">Monad</a> <span aria-hidden="true">/</span> <a class="breadcrumb" href="../">Lithophone MIDI Lab</a>
+  <h1>Night Watch</h1></div>
+  <a class="pack" href="Night-Watch-MIDI.zip" download>Download MIDI pack</a>
+</header>
+<main>
+  <p class="intro">Audition five saved melody blends between two original phrases. Compare the mechanical and humanized drums over the same deep-house arrangement.</p>
+  <section class="transport" aria-label="Transport">
+    <button class="primary" id="play" type="button">Play</button>
+    <button id="stop" type="button">Stop</button>
+    <button id="cue" type="button">Cue phrase</button>
+    <output id="position" aria-label="Bar and beat">1.1</output>
+    <span>122 BPM · 4/4</span>
+    <label><input id="sync" type="checkbox" checked> Switch at next bar</label>
+  </section>
+  <section aria-labelledby="arr-title">
+    <div class="section-head"><h2 id="arr-title">Arrangement</h2><span>Eight-bar loop</span></div>
+    <div id="timeline"></div>
+  </section>
+  <div class="transform-grid">
+    <section aria-labelledby="blend-title">
+      <div class="section-head"><h2 id="blend-title">Melody blend</h2><span>Bars 1–2</span></div>
+      <div id="positions" aria-label="Melody positions"></div>
+      <div class="controls"><button id="export-phrase" type="button">Export phrase</button></div>
+    </section>
+    <section aria-labelledby="feel-title">
+      <div class="section-head"><h2 id="feel-title">Drum feel</h2><span>Bars 1–2</span></div>
+      <div class="controls">
+        <button id="original" type="button">Original</button>
+        <button id="humanized" type="button">Humanized</button>
+      </div>
+      <label class="slider">Timing <output id="timing-value">65%</output><input id="timing" type="range" min="0" max="100" value="65"></label>
+      <label class="slider">Dynamics <output id="dynamics-value">75%</output><input id="dynamics" type="range" min="0" max="100" value="75"></label>
+      <label><input id="kick-lock" type="checkbox" checked> Lock kick timing</label>
+    </section>
+  </div>
+  <section class="transport" aria-label="MIDI export">
+    <button id="export" type="button">Export current arrangement</button>
+    <button id="reset" type="button">Return to original</button>
+    <span id="status" role="status"></span>
+  </section>
+</main>
+<script type="module" src="app.js?v=night-watch"></script>
+</html>
